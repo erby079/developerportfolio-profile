@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download, ExternalLink, GitCommitHorizontal } from 'lucide-react';
-import type { StudentProfile } from '../types/portfolio';
+import type { RepoFile, StudentProfile } from '../types/portfolio';
 import {
   COMMIT_PLAN,
   generatePushScript,
+  generateSelfContainedPushScript,
   getGitHubPagesUrl,
   getRepositoryUrl,
 } from '../utils/repoGenerator';
@@ -11,6 +12,7 @@ import { triggerFileDownload } from '../utils/exportZip';
 
 interface GitPushViewProps {
   profile: StudentProfile;
+  files: RepoFile[];
   onExportZip: () => void;
   exporting: boolean;
   onUpdateProfile: (patch: Partial<StudentProfile>) => void;
@@ -18,21 +20,30 @@ interface GitPushViewProps {
 
 export function GitPushView({
   profile,
+  files,
   onExportZip,
   exporting,
   onUpdateProfile,
 }: GitPushViewProps) {
   const [collectLiveLinuxData, setCollectLiveLinuxData] = useState<boolean>(true);
+  const [scriptMode, setScriptMode] = useState<'all-in-one' | 'zip-companion'>('all-in-one');
   const [copiedScript, setCopiedScript] = useState<boolean>(false);
 
   const repoName = profile.repoName.trim() || 'DeveloperPortfolio';
   const repoUrl = getRepositoryUrl(profile);
   const pagesUrl = getGitHubPagesUrl(profile);
 
-  const pushScript = useMemo(
-    () => generatePushScript(profile, { collectLiveLinuxData }),
-    [profile, collectLiveLinuxData]
-  );
+  const pushScript = useMemo(() => {
+    if (scriptMode === 'all-in-one') {
+      return generateSelfContainedPushScript(profile, files, { collectLiveLinuxData });
+    }
+    return generatePushScript(profile, { collectLiveLinuxData });
+  }, [profile, files, collectLiveLinuxData, scriptMode]);
+
+  const scriptFilename =
+    scriptMode === 'all-in-one'
+      ? `create_and_push_${repoName}.sh`
+      : 'setup_and_push.sh';
 
   const handleCopyScript = async () => {
     try {
@@ -52,7 +63,7 @@ export function GitPushView({
   };
 
   const handleDownloadScript = () => {
-    triggerFileDownload('setup_and_push.sh', pushScript, 'text/x-shellscript;charset=utf-8');
+    triggerFileDownload(scriptFilename, pushScript, 'text/x-shellscript;charset=utf-8');
   };
 
   return (
@@ -63,20 +74,30 @@ export function GitPushView({
             9-Commit Git Setup &amp; Push Kit
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            GitHub requires authentication from your own account to push commits. Download the complete repository ZIP below and run the included <span className="font-mono text-xs">setup_and_push.sh</span> to create all 9 commits and push directly to{' '}
+            GitHub requires authentication from your own account to push commits. Download the all-in-one script <span className="font-mono text-xs">{`create_and_push_${repoName}.sh`}</span> (or the full ZIP) to create all 17 files, record 9 atomic commits, and push directly to{' '}
             <span className="font-mono text-xs text-slate-900">{repoUrl}</span>.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onExportZip}
-          disabled={exporting}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Download className="w-4 h-4" aria-hidden="true" />
-          <span>{exporting ? 'Building ZIP...' : `Download ${repoName}.zip`}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleDownloadScript}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            <span>Download One-File Push Script</span>
+          </button>
+          <button
+            type="button"
+            onClick={onExportZip}
+            disabled={exporting}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            <span>{exporting ? 'Building ZIP...' : `${repoName}.zip`}</span>
+          </button>
+        </div>
       </div>
 
       {/* Repo name toggle clarity banner */}
@@ -93,7 +114,7 @@ export function GitPushView({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0 self-start md:self-auto">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0 self-start md:self-auto">
           <button
             type="button"
             onClick={() => onUpdateProfile({ repoName: 'DeveloperPortfolio' })}
@@ -107,14 +128,14 @@ export function GitPushView({
           </button>
           <button
             type="button"
-            onClick={() => onUpdateProfile({ repoName: 'developer-profile' })}
+            onClick={() => onUpdateProfile({ repoName: 'developer-profie' })}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              repoName === 'developer-profile'
+              repoName === 'developer-profie'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            developer-profile
+            developer-profie
           </button>
         </div>
       </div>
@@ -127,8 +148,8 @@ export function GitPushView({
             Create Empty Public Repo
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Sign into GitHub as <span className="font-mono text-xs">{profile.githubUsername}</span> and create an empty public repository named{' '}
-            <span className="font-mono text-xs font-semibold text-slate-900">{repoName}</span> (do not initialize with README).
+            Sign into GitHub as <span className="font-mono text-xs">{profile.githubUsername}</span> and ensure an empty public repository named{' '}
+            <span className="font-mono text-xs font-semibold text-slate-900">{repoName}</span> exists (do not initialize with README).
           </p>
           <a
             href={`https://github.com/new?name=${encodeURIComponent(repoName)}&visibility=public`}
@@ -144,13 +165,13 @@ export function GitPushView({
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
           <p className="text-xs font-mono font-semibold text-blue-700">Step 2</p>
           <h3 className="text-base font-bold text-slate-900">
-            Extract ZIP &amp; Run Push Script
+            Run One-File Push Script
           </h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Unzip <span className="font-mono text-xs">{repoName}.zip</span>, open Terminal / WSL / Git Bash inside the extracted folder, and run:
+            Download <span className="font-mono text-xs">{scriptFilename}</span> (no unzipping needed) and run it in Terminal / WSL / Git Bash:
           </p>
           <pre className="p-2.5 rounded-lg bg-[#0F172A] text-slate-100 font-mono text-xs overflow-x-auto">
-            <code>chmod +x setup_and_push.sh && ./setup_and_push.sh</code>
+            <code>bash {scriptFilename}</code>
           </pre>
         </div>
 
@@ -214,11 +235,37 @@ export function GitPushView({
       {/* Generated setup_and_push.sh script */}
       <section aria-labelledby="script-heading" className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <h2 id="script-heading" className="text-base font-bold text-slate-900 font-mono">
-              setup_and_push.sh
-            </h2>
-            <label className="inline-flex items-center gap-2 mt-1.5 text-xs text-slate-600 cursor-pointer">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 id="script-heading" className="text-base font-bold text-slate-900 font-mono">
+                {scriptFilename}
+              </h2>
+              <div className="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-md">
+                <button
+                  type="button"
+                  onClick={() => setScriptMode('all-in-one')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                    scriptMode === 'all-in-one'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All-in-One (Creates all files)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScriptMode('zip-companion')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                    scriptMode === 'zip-companion'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  ZIP Companion
+                </button>
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
               <input
                 type="checkbox"
                 checked={collectLiveLinuxData}

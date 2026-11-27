@@ -86,6 +86,11 @@ export default function App() {
     setLinuxProfile(DEFAULT_LINUX_PROFILE);
   };
 
+  useEffect(() => {
+    void handleFetchApis();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleFetchApis = async () => {
     const username = profile.githubUsername.trim() || 'erby079';
     setApiState((prev) => ({ ...prev, loading: true, error: null }));
@@ -240,6 +245,7 @@ export default function App() {
         {activeTab === 'push' && (
           <GitPushView
             profile={profile}
+            files={repoFiles}
             onExportZip={handleExportZip}
             exporting={exporting}
             onUpdateProfile={handleUpdateProfile}

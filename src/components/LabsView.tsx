@@ -177,7 +177,7 @@ export function LabsView({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label htmlFor="linux-cpu" className="block text-xs font-semibold text-slate-700">
-              CPU model and number of cores (`lscpu`)
+              CPU model and number of cores <span className="font-mono font-normal text-slate-500">(lscpu)</span>
             </label>
             <input
               id="linux-cpu"
@@ -191,7 +191,7 @@ export function LabsView({
 
           <div className="space-y-1.5">
             <label htmlFor="linux-os" className="block text-xs font-semibold text-slate-700">
-              Operating system name (`cat /etc/os-release`)
+              Operating system name <span className="font-mono font-normal text-slate-500">(cat /etc/os-release)</span>
             </label>
             <input
               id="linux-os"
@@ -205,7 +205,7 @@ export function LabsView({
 
           <div className="space-y-1.5">
             <label htmlFor="linux-total-ram" className="block text-xs font-semibold text-slate-700">
-              Total RAM (`free -h`)
+              Total RAM <span className="font-mono font-normal text-slate-500">(free -h)</span>
             </label>
             <input
               id="linux-total-ram"
@@ -219,7 +219,7 @@ export function LabsView({
 
           <div className="space-y-1.5">
             <label htmlFor="linux-avail-ram" className="block text-xs font-semibold text-slate-700">
-              Available RAM (`free -h`)
+              Available RAM <span className="font-mono font-normal text-slate-500">(free -h)</span>
             </label>
             <input
               id="linux-avail-ram"
@@ -233,7 +233,7 @@ export function LabsView({
 
           <div className="space-y-1.5">
             <label htmlFor="linux-storage" className="block text-xs font-semibold text-slate-700">
-              Primary storage size &amp; type (`lsblk`, ROTA=0 is SSD)
+              Primary storage size &amp; type <span className="font-mono font-normal text-slate-500">(lsblk, ROTA=0 is SSD)</span>
             </label>
             <input
               id="linux-storage"
@@ -247,7 +247,7 @@ export function LabsView({
 
           <div className="space-y-1.5">
             <label htmlFor="linux-kernel" className="block text-xs font-semibold text-slate-700">
-              Kernel version (`uname -r`)
+              Kernel version <span className="font-mono font-normal text-slate-500">(uname -r)</span>
             </label>
             <input
               id="linux-kernel"

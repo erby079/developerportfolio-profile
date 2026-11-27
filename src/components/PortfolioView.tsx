@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, FileText, Globe, Printer } from 'lucide-react';
 import type { ActiveTab, AuditCheck, StudentProfile } from '../types/portfolio';
 import {
+  formatSectionLabel,
   getGitHubPagesUrl,
   getGitHubProfileUrl,
   getRepositoryUrl,
@@ -140,10 +141,10 @@ export function PortfolioView({
                     {profile.university}
                     <span aria-hidden="true" className="mx-2">·</span>
                     <span className="font-mono tabular-nums">Roll {profile.rollNumber}</span>
-                    {profile.section.trim() && (
+                    {formatSectionLabel(profile.section) && (
                       <>
                         <span aria-hidden="true" className="mx-2">·</span>
-                        <span>Section {profile.section.trim()}</span>
+                        <span>{formatSectionLabel(profile.section)}</span>
                       </>
                     )}
                   </p>
@@ -444,7 +445,7 @@ export function PortfolioView({
               </p>
               <p className="text-xs text-slate-600">
                 {profile.university} · Roll No. {profile.rollNumber}
-                {profile.section.trim() ? ` · Section ${profile.section.trim()}` : ''}
+                {formatSectionLabel(profile.section) ? ` · ${formatSectionLabel(profile.section)}` : ''}
               </p>
               <p className="text-xs text-slate-700 pt-1">
                 GitHub: {githubUrl} · LinkedIn: {profile.linkedinUrl}

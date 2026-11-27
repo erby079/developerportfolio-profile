@@ -9,6 +9,7 @@ import {
   evaluateCapstoneAudit,
   generatePushScript,
   generateRepoFiles,
+  generateSelfContainedPushScript,
 } from './repoGenerator';
 
 test('binaryMath converts decimal 75 to 1001011 with exact 7 division steps', () => {
@@ -144,3 +145,35 @@ test('API summary reflects live fetched GitHub and JSONPlaceholder values', () =
   assert.ok(summary.content.includes('100'));
   assert.ok(summary.content.includes('"repos": 4'));
 });
+
+test('generateSelfContainedPushScript embeds all main repo files and 9 atomic commits', () => {
+  const files = generateRepoFiles(
+    DEFAULT_STUDENT_PROFILE,
+    DEFAULT_LINUX_PROFILE,
+    DEFAULT_API_STATE
+  );
+  const script = generateSelfContainedPushScript(DEFAULT_STUDENT_PROFILE, files, {
+    collectLiveLinuxData: true,
+  });
+  const mainCount = files.filter((f) => f.belongsToMainRepo).length;
+  const writeMatches = script.match(/base64 -d > "/g) ?? [];
+  const commitMatches = script.match(/git commit -m "/g) ?? [];
+
+  assert.equal(writeMatches.length, mainCount);
+  assert.equal(commitMatches.length, COMMIT_PLAN.length);
+  assert.ok(script.includes('chmod +x "ShellScripts/sysinfo.sh"'));
+  assert.ok(script.includes('chmod +x "ShellScripts/backup.sh"'));
+});
+
+test('formatSectionLabel prevents duplicate Section prefixes in audit and README', () => {
+  const checks = evaluateCapstoneAudit(
+    { ...DEFAULT_STUDENT_PROFILE, section: 'Section B' },
+    DEFAULT_LINUX_PROFILE,
+    DEFAULT_API_STATE
+  );
+  const sectionCheck = checks.find((c) => c.id === 'student-section');
+  assert.ok(sectionCheck?.detail.includes('Section B'));
+  assert.ok(!sectionCheck?.detail.includes('Section Section B'));
+});
+
+

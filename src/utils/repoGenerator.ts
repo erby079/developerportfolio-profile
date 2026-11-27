@@ -134,6 +134,12 @@ export function getGitHubPagesUrl(profile: StudentProfile): string {
   return `https://${user}.github.io/${repo}/`;
 }
 
+export function formatSectionLabel(section: string): string {
+  const trimmed = section.trim();
+  if (!trimmed) return '';
+  return /^section\b/i.test(trimmed) ? trimmed : `Section ${trimmed}`;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -146,7 +152,7 @@ function escapeHtml(value: string): string {
 export function generateRootReadme(profile: StudentProfile): string {
   const githubUrl = getGitHubProfileUrl(profile);
   const pagesUrl = getGitHubPagesUrl(profile);
-  const sectionValue = profile.section.trim() || 'TODO — Add your section';
+  const sectionValue = formatSectionLabel(profile.section) || 'TODO — Add your section';
   const repoName = profile.repoName.trim() || 'DeveloperPortfolio';
 
   return `# ${repoName} — ${profile.name}
@@ -194,8 +200,9 @@ export function generateStaticIndexHtml(profile: StudentProfile): string {
   const name = escapeHtml(profile.name);
   const university = escapeHtml(profile.university);
   const roll = escapeHtml(profile.rollNumber);
-  const sectionSuffix = profile.section.trim()
-    ? ` &middot; Section ${escapeHtml(profile.section.trim())}`
+  const formattedSection = formatSectionLabel(profile.section);
+  const sectionSuffix = formattedSection
+    ? ` &middot; ${escapeHtml(formattedSection)}`
     : '';
   const bio = escapeHtml(profile.bio);
   const linkedinUrl = escapeHtml(profile.linkedinUrl);
@@ -593,9 +600,8 @@ export function generateResumeTemplateMd(profile: StudentProfile): string {
     profile.coursework.trim() ||
     'ADD ONLY COURSES YOU HAVE COMPLETED OR ARE CURRENTLY STUDYING';
   const location = profile.location.trim() || 'ADD YOUR CITY';
-  const sectionText = profile.section.trim()
-    ? ` · Section ${profile.section.trim()}`
-    : '';
+  const formattedSection = formatSectionLabel(profile.section);
+  const sectionText = formattedSection ? ` · ${formattedSection}` : '';
 
   return `# ${profile.name}
 
@@ -646,9 +652,8 @@ Add genuine internships, work, volunteering, or relevant practical experience. I
 
 export function generateLearningRoadmapMd(profile: StudentProfile): string {
   const repoName = profile.repoName.trim() || 'DeveloperPortfolio';
-  const sectionLine = profile.section.trim()
-    ? ` | **Section:** ${profile.section.trim()}`
-    : '';
+  const formattedSection = formatSectionLabel(profile.section);
+  const sectionLine = formattedSection ? ` | **Section:** ${formattedSection}` : '';
 
   return `# Personalised Learning Roadmap — ${profile.name}
 
@@ -956,7 +961,7 @@ export function evaluateCapstoneAudit(
       label: 'Name, roll number, and section in README.md',
       status: hasSection ? 'pass' : 'action',
       detail: hasSection
-        ? `${profile.name} · Roll ${profile.rollNumber} · Section ${profile.section} included.`
+        ? `${profile.name} · Roll ${profile.rollNumber} · ${formatSectionLabel(profile.section)} included.`
         : 'Section is missing from the PDF. Add your university section before generating final files.',
       targetTab: 'profile',
     },
@@ -1106,3 +1111,116 @@ echo "  Source: Deploy from a branch -> Branch: main -> Folder: /(root) -> Save"
 echo "  Expected live portfolio URL: ${pagesUrl}"
 `;
 }
+
+function toBase64Utf8(content: string): string {
+  const bytes = new TextEncoder().encode(content);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+export function generateSelfContainedPushScript(
+  profile: StudentProfile,
+  files: RepoFile[],
+  options: { collectLiveLinuxData: boolean }
+): string {
+  const user = profile.githubUsername.trim() || 'erby079';
+  const repo = profile.repoName.trim() || 'DeveloperPortfolio';
+  const remoteUrl = `https://github.com/${user}/${repo}.git`;
+  const pagesUrl = getGitHubPagesUrl(profile);
+
+  const mainFiles = files.filter((f) => f.belongsToMainRepo);
+
+  const fileWriteCommands = mainFiles
+    .map((file) => {
+      const encoded = toBase64Utf8(file.content);
+      const chmodLine = file.executable ? `\nchmod +x "${file.path}"` : '';
+      return `cat <<'B64EOF' | base64 -d > "${file.path}"\n${encoded}\nB64EOF${chmodLine}`;
+    })
+    .join('\n\n');
+
+  const linuxBlock = options.collectLiveLinuxData
+    ? `if [[ "$(uname -s)" == "Linux" ]]; then
+  echo "Collecting live Linux workstation evidence..."
+  {
+    echo '===== lscpu ====='; lscpu 2>/dev/null || true
+    echo '===== free -h ====='; free -h 2>/dev/null || true
+    echo '===== lsblk ====='; lsblk -o NAME,SIZE,ROTA,TYPE,MODEL 2>/dev/null || true
+    echo '===== uname -a ====='; uname -a
+    echo '===== OS release ====='; cat /etc/os-release 2>/dev/null || true
+    echo '===== ls -la ~ ====='; ls -la ~
+    echo '===== ps aux | head -10 ====='; ps aux | head -10
+    echo '===== df -h ====='; df -h
+    echo '===== free -h ====='; free -h 2>/dev/null || true
+  } > Linux/commands_output.txt
+  ./ShellScripts/sysinfo.sh | tee ShellScripts/sysinfo_output.txt
+  ./ShellScripts/backup.sh "$(pwd)"
+fi`
+    : `echo "Skipping automatic Linux workstation capture (disabled)."`;
+
+  const commitCommands = COMMIT_PLAN.map(
+    (step) =>
+      `# Commit ${step.index}/${COMMIT_PLAN.length}: ${step.description}\ngit add ${step.paths.join(' ')}\ngit commit -m "${step.message}"`
+  ).join('\n\n');
+
+  return `#!/usr/bin/env bash
+# Self-Contained All-in-One Builder & 9-Commit GitHub Push Script
+# Student: ${profile.name} (Roll ${profile.rollNumber})
+# Submission URL: https://github.com/${user}/${repo}
+set -euo pipefail
+
+REPO_DIR="${repo}"
+mkdir -p "$REPO_DIR/Linux" "$REPO_DIR/ShellScripts" "$REPO_DIR/API" "$REPO_DIR/Portfolio" "$REPO_DIR/Screenshots"
+cd "$REPO_DIR"
+
+echo "Writing all ${mainFiles.length} capstone files into $(pwd)..."
+
+${fileWriteCommands}
+
+${linuxBlock}
+
+if command -v curl >/dev/null 2>&1; then
+  echo "Refreshing live GitHub and JSONPlaceholder API responses..."
+  curl -fsSL "https://api.github.com/users/${user}" -o API/github_profile.json || true
+  curl -fsSL "https://jsonplaceholder.typicode.com/posts" -o API/sample_posts.json || true
+fi
+
+if [[ ! -d ".git" ]]; then
+  git init -b main
+fi
+
+git config user.name "${profile.name}"
+git config user.email "${profile.email}"
+
+${commitCommands}
+
+echo ""
+echo "Created $(git rev-list --count HEAD) Git commits."
+
+if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+  echo "GitHub CLI detected: creating public repo '${user}/${repo}' if needed and pushing..."
+  gh repo view "${user}/${repo}" >/dev/null 2>&1 || gh repo create "${repo}" --public --source=. --remote=origin
+  git remote set-url origin "${remoteUrl}" 2>/dev/null || git remote add origin "${remoteUrl}"
+  git push -u origin main
+else
+  if git remote get-url origin >/dev/null 2>&1; then
+    git remote set-url origin "${remoteUrl}"
+  else
+    git remote add origin "${remoteUrl}"
+  fi
+  echo "Pushing 9 commits to ${remoteUrl}..."
+  echo "Ensure public repository '${repo}' exists at https://github.com/new first."
+  git push -u origin main
+fi
+
+echo ""
+echo "=========================================="
+echo "Submission Repository: https://github.com/${user}/${repo}"
+echo "Enable GitHub Pages:   https://github.com/${user}/${repo}/settings/pages"
+echo "Expected Live Site:    ${pagesUrl}"
+echo "=========================================="
+`;
+}
+

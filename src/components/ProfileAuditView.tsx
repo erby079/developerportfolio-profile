@@ -122,36 +122,9 @@ export function ProfileAuditView({
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="field-repo" className="block text-xs font-semibold text-slate-700">
-                  Target Repository Name
-                </label>
-                <div className="flex items-center gap-2 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => onUpdateProfile({ repoName: 'DeveloperPortfolio' })}
-                    className={`hover:underline cursor-pointer ${
-                      profile.repoName === 'DeveloperPortfolio'
-                        ? 'font-semibold text-blue-600'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    DeveloperPortfolio
-                  </button>
-                  <span className="text-slate-300">|</span>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateProfile({ repoName: 'developer-profile' })}
-                    className={`hover:underline cursor-pointer ${
-                      profile.repoName === 'developer-profile'
-                        ? 'font-semibold text-blue-600'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    developer-profile
-                  </button>
-                </div>
-              </div>
+              <label htmlFor="field-repo" className="block text-xs font-semibold text-slate-700">
+                Target Repository Name
+              </label>
               <input
                 id="field-repo"
                 type="text"
@@ -159,6 +132,32 @@ export function ProfileAuditView({
                 onChange={(e) => onUpdateProfile({ repoName: e.target.value })}
                 className="w-full px-3.5 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>Quick set:</span>
+                <button
+                  type="button"
+                  onClick={() => onUpdateProfile({ repoName: 'DeveloperPortfolio' })}
+                  className={`hover:underline cursor-pointer whitespace-nowrap ${
+                    profile.repoName === 'DeveloperPortfolio'
+                      ? 'font-semibold text-blue-600'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  DeveloperPortfolio
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => onUpdateProfile({ repoName: 'developer-profie' })}
+                  className={`hover:underline cursor-pointer whitespace-nowrap ${
+                    profile.repoName === 'developer-profie'
+                      ? 'font-semibold text-blue-600'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  developer-profie
+                </button>
+              </div>
               {isWrongRepoName && (
                 <p className="text-xs text-red-700">
                   Capstone rules require the exact repository name <strong>DeveloperPortfolio</strong>.
